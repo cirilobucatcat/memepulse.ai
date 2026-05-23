@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MemePulse.AI — Meme Popularity Predictor{% endblock %}</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['DM Sans', 'sans-serif'],
+          },
+          colors: {
+            glass: 'rgba(255,255,255,0.06)',
+            'glass-border': 'rgba(255,255,255,0.12)',
+          },
+          backdropBlur: { glass: '20px' },
+          animation: {
+            'float': 'float 6s ease-in-out infinite',
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'shimmer': 'shimmer 2s infinite',
+            'slide-up': 'slideUp 0.5s ease-out',
+            'fade-in': 'fadeIn 0.4s ease-out',
+          },
+          keyframes: {
+            float: { '0%,100%': {transform:'translateY(0)'}, '50%': {transform:'translateY(-12px)'} },
+            shimmer: { '0%': {backgroundPosition:'200% 0'}, '100%': {backgroundPosition:'-200% 0'} },
+            slideUp: { from: {opacity:'0', transform:'translateY(20px)'}, to: {opacity:'1', transform:'translateY(0)'} },
+            fadeIn:  { from: {opacity:'0'}, to: {opacity:'1'} },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-primary: #080b1a;
+      --accent-cyan: #00d4ff;
+      --accent-purple: #9b5de5;
+      --accent-pink: #f72585;
+      --accent-green: #00f5a0;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg-primary);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background orbs ── */
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      animation: float 8s ease-in-out infinite;
+    }
+    .orb-1 { width:500px;height:500px;top:-10%;left:-15%;background:radial-gradient(circle,rgba(155,93,229,.25),transparent 70%); }
+    .orb-2 { width:600px;height:600px;top:40%;right:-20%;background:radial-gradient(circle,rgba(0,212,255,.18),transparent 70%); animation-delay:-3s; }
+    .orb-3 { width:400px;height:400px;bottom:-10%;left:30%;background:radial-gradient(circle,rgba(247,37,133,.15),transparent 70%); animation-delay:-5s; }
+
+    /* ── Glass card ── */
+    .glass {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 1.25rem;
+    }
+    .glass-dark {
+      background: rgba(8,11,26,0.6);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 1.25rem;
+    }
+    .glass-nav {
+      background: rgba(8,11,26,0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* ── Gradient text ── */
+    .gradient-text {
+      background: linear-gradient(135deg, #00d4ff 0%, #9b5de5 50%, #f72585 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .gradient-text-2 {
+      background: linear-gradient(135deg, #00f5a0 0%, #00d4ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Gradient button ── */
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #9b5de5);
+      color: #fff;
+      border: none;
+      border-radius: .75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background .2s;
+    }
+    .btn-primary:hover::after { background: rgba(255,255,255,0.08); }
+    .btn-primary:hover { box-shadow: 0 0 30px rgba(0,212,255,.35); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ── Inputs ── */
+    .glass-input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: .75rem;
+      color: #e8eaf0;
+      transition: border-color .2s, box-shadow .2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(0,212,255,.5);
+      box-shadow: 0 0 0 3px rgba(0,212,255,.12);
+    }
+    .glass-input::placeholder { color: rgba(255,255,255,0.3); }
+    select.glass-input option { background: #0d1025; color: #e8eaf0; }
+
+    /* ── Nav link ── */
+    .nav-link {
+      color: rgba(255,255,255,0.6);
+      font-size: .875rem;
+      font-weight: 500;
+      padding: .4rem .9rem;
+      border-radius: .6rem;
+      transition: color .2s, background .2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: #fff;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      height: 6px;
+      border-radius: 99px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(.22,1,.36,1);
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+
+    /* ── Flash messages ── */
+    .flash-success { background: rgba(0,245,160,.12); border-color: rgba(0,245,160,.3); color:#00f5a0; }
+    .flash-error   { background: rgba(247,37,133,.12); border-color: rgba(247,37,133,.3); color:#f72585; }
+    .flash-info    { background: rgba(0,212,255,.12);  border-color: rgba(0,212,255,.3);  color:#00d4ff; }
+    .flash-warning { background: rgba(255,190,0,.12);  border-color: rgba(255,190,0,.3);  color:#ffbe00; }
+
+    /* ── Score circle ── */
+    .score-ring {
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 1.4s cubic-bezier(.22,1,.36,1);
+    }
+
+    /* Platform badge colours */
+    .badge-instagram { background: rgba(225,48,108,.15); border: 1px solid rgba(225,48,108,.3); color:#e1306c; }
+    .badge-reddit    { background: rgba(255,69,0,.15);   border: 1px solid rgba(255,69,0,.3);   color:#ff4500; }
+    .badge-facebook  { background: rgba(24,119,242,.15); border: 1px solid rgba(24,119,242,.3); color:#1877f2; }
+    .badge-x         { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2); color:#e8eaf0; }
+
+    /* Virality label colours */
+    .label-Viral  { color:#f72585; background:rgba(247,37,133,.12); border:1px solid rgba(247,37,133,.3); }
+    .label-High   { color:#00d4ff; background:rgba(0,212,255,.12);  border:1px solid rgba(0,212,255,.3);  }
+    .label-Medium { color:#ffbe00; background:rgba(255,190,0,.12);  border:1px solid rgba(255,190,0,.3);  }
+    .label-Low    { color:#ff6b6b; background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);}
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body class="text-white font-body relative">
+  <!-- Background orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Fixed grid overlay -->
+  <div class="fixed inset-0 pointer-events-none z-0" style="background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:60px 60px;"></div>
+
+  <!-- ── Navigation ── -->
+  {% if current_user.is_authenticated %}
+  <nav class="glass-nav fixed top-0 inset-x-0 z-50 px-6 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <!-- Logo -->
+      <a href="{{ url_for('main.index') }}" class="flex items-center gap-2">
+        <span class="text-2xl">🎭</span>
+        <span class="font-display font-800 text-lg gradient-text">MemePulse.AI</span>
+      </a>
+
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="{{ url_for('main.index') }}" class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">
+          📤 Upload
+        </a>
+        <a href="{{ url_for('history.history') }}" class="nav-link {% if request.endpoint and 'history' in request.endpoint %}active{% endif %}">
+          📊 History
+        </a>
+        <a href="{{ url_for('profile.profile') }}" class="nav-link {% if request.endpoint and 'profile' in request.endpoint %}active{% endif %}">
+          👤 Profile
+        </a>
+      </div>
+
+      <!-- User chip -->
+      <div class="flex items-center gap-3">
+        <div class="glass px-3 py-1.5 flex items-center gap-2 text-sm">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+               style="background:linear-gradient(135deg,#00d4ff,#9b5de5);">
+            {{ (current_user.display_name or current_user.username)[0].upper() }}
+          </div>
+          <span class="text-white/70 hidden sm:block">{{ current_user.display_name or current_user.username }}</span>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="text-white/40 hover:text-white/70 text-sm transition-colors">
+          Sign out
+        </a>
+        <!-- Mobile menu toggle -->
+        <button id="mobileMenuBtn" class="md:hidden text-white/60 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile nav -->
+    <div id="mobileMenu" class="hidden md:hidden mt-3 pb-2 flex flex-col gap-1 border-t border-white/8 pt-3">
+      <a href="{{ url_for('main.index') }}" class="nav-link">📤 Upload</a>
+      <a href="{{ url_for('history.history') }}" class="nav-link">📊 History</a>
+      <a href="{{ url_for('profile.profile') }}" class="nav-link">👤 Profile</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <!-- ── Flash Messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="fixed top-20 right-5 z-50 flex flex-col gap-2 max-w-sm w-full" id="flashContainer">
+    {% for category, message in messages %}
+    <div class="flash-{{ category }} glass border rounded-xl px-4 py-3 text-sm font-medium flex items-start gap-2 animate-slide-up shadow-xl" role="alert">
+      <span class="mt-0.5 flex-shrink-0">
+        {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'info' %}ℹ️{% else %}⚠️{% endif %}
+      </span>
+      <span class="flex-1">{{ message }}</span>
+      <button onclick="this.parentElement.remove()" class="text-white/50 hover:text-white ml-1 flex-shrink-0">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- ── Main Content ── -->
+  <main class="relative z-10 {% if current_user.is_authenticated %}pt-20{% endif %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ── -->
+  {% if current_user.is_authenticated %}
+  <footer class="relative z-10 text-center py-8 mt-12">
+    <p class="text-white/20 text-xs font-body">
+      🎭 MemePulse.AI &nbsp;·&nbsp; Powered by AI &nbsp;·&nbsp; 
+      <span class="gradient-text-2">Predict. Optimise. Go Viral.</span>
+    </p>
+  </footer>
+  {% endif %}
+
+  <script>
+    // Mobile menu
+    const btn = document.getElementById('mobileMenuBtn');
+    const menu = document.getElementById('mobileMenu');
+    if (btn && menu) btn.addEventListener('click', () => menu.classList.toggle('hidden'));
+
+    // Auto-dismiss flash messages after 5 s
+    setTimeout(() => {
+      document.querySelectorAll('#flashContainer > div').forEach(el => {
+        el.style.transition = 'opacity .4s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 400);
+      });
+    }, 5000);
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

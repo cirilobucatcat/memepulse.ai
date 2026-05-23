@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}{{ meme.title or 'Meme Result' }} — MemePulse.AI{% endblock %}
+
+{% block content %}
+{% set scores = meme.platform_scores %}
+{% set suggestions = meme.suggestions_list %}
+{% set overall = meme.overall_score or 0 %}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 animate-fade-in">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center gap-3 mb-8">
+    <a href="{{ url_for('main.index') }}"
+       class="glass px-3 py-2 text-sm text-white/60 hover:text-white transition-colors rounded-xl flex items-center gap-1">
+      ← Upload new
+    </a>
+    <div class="flex-1">
+      <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+        {{ meme.title or 'Meme Analysis' }}
+        <span class="ml-2 text-sm font-body font-normal px-2 py-0.5 rounded-full label-{{ meme.virality_label }}">
+          {{ meme.virality_label }}
+        </span>
+      </h1>
+      <p class="text-white/40 text-sm mt-0.5">Analysed {{ meme.created_at.strftime('%B %d, %Y at %H:%M') }}</p>
+    </div>
+    <form method="POST" action="{{ url_for('main.delete_meme', meme_id=meme.id) }}"
+          onsubmit="return confirm('Delete this meme from history?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="glass px-3 py-2 text-sm text-red-400 hover:text-red-300 transition-colors rounded-xl">
+        🗑 Delete
+      </button>
+    </form>
+  </div>
+
+  <div class="grid lg:grid-cols-5 gap-6">
+
+    <!-- LEFT: Image + caption + tags -->
+    <div class="lg:col-span-2 flex flex-col gap-5">
+
+      <!-- Meme image -->
+      <div class="glass overflow-hidden rounded-2xl shadow-2xl">
+        <img src="{{ url_for('static', filename='uploads/' + meme.image_filename) }}"
+             alt="{{ meme.title }}"
+             class="w-full object-contain max-h-80 bg-black/30" />
+        <div class="p-5">
+          {% if meme.caption %}
+          <p class="text-white/80 text-sm leading-relaxed">{{ meme.caption }}</p>
+          {% else %}
+          <p class="text-white/30 text-sm italic">No caption provided</p>
+          {% endif %}
+
+          {% if meme.tags_list %}
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            {% for tag in meme.tags_list %}
+            <span class="text-xs px-2 py-0.5 rounded-full glass-dark text-white/50">#{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Overall Score Ring -->
+      <div class="glass p-6 text-center">
+        <p class="text-white/50 text-xs uppercase tracking-wider mb-4 font-medium">Overall Virality Score</p>
+        <div class="relative inline-block">
+          <svg width="140" height="140" viewBox="0 0 100 100" class="rotate-[-90deg]">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+            <circle cx="50" cy="50" r="45" fill="none"
+                    stroke="url(#scoreGrad)" stroke-width="8"
+                    stroke-linecap="round"
+                    class="score-ring"
+                    id="overallRing" />
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00d4ff"/>
+                <stop offset="100%" stop-color="#f72585"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="font-display font-extrabold text-3xl gradient-text" id="overallNum">0</span>
+            <span class="text-white/40 text-xs mt-0.5">/100</span>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-center gap-6 text-center">
+          {% if meme.image_brightness is not none %}
+          <div>
+            <p class="text-white/80 text-sm font-semibold">{{ (meme.image_brightness * 100)|round|int }}%</p>
+            <p class="text-white/35 text-xs">Brightness</p>
+          </div>
+          {% endif %}
+          {% if meme.image_colorfulness is not none %}
+          <div>
+            <p class="text-white/80 text-sm font-semibold">{{ (meme.image_colorfulness * 100)|round|int }}%</p>
+            <p class="text-white/35 text-xs">Colorfulness</p>
+          </div>
+          {% endif %}
+          {% if meme.sentiment_score is not none %}
+          <div>
+            {% set sent = meme.sentiment_score %}
+            <p class="text-sm font-semibold {% if sent > 0.1 %}text-green-400{% elif sent < -0.1 %}text-red-400{% else %}text-white/80{% endif %}">
+              {% if sent > 0.1 %}😊{% elif sent < -0.1 %}😐{% else %}😶{% endif %}
+            </p>
+            <p class="text-white/35 text-xs">Sentiment</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT: Platform scores + suggestions -->
+    <div class="lg:col-span-3 flex flex-col gap-5">
+
+      <!-- Platform Scores -->
+      <div class="glass p-6">
+        <h2 class="font-display font-bold text-lg text-white mb-5 flex items-center gap-2">
+          <span>📊</span> Platform Predictions
+        </h2>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          {% set platform_config = {
+            'instagram': {'icon':'📸','label':'Instagram','grad':'#e1306c,#c13584'},
+            'reddit':    {'icon':'🤖','label':'Reddit',   'grad':'#ff4500,#ff6534'},
+            'facebook':  {'icon':'👥','label':'Facebook', 'grad':'#1877f2,#42a5f5'},
+            'x':         {'icon':'𝕏','label':'X (Twitter)','grad':'#6b7280,#9ca3af'},
+          } %}
+
+          {% for platform, cfg in platform_config.items() %}
+          {% set score = scores.get(platform, 0) %}
+          {% set bucket = 'High' if score >= 65 else ('Medium' if score >= 45 else 'Low') %}
+
+          <div class="glass-dark p-4 rounded-xl">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">{{ cfg.icon }}</span>
+                <span class="text-white text-sm font-semibold">{{ cfg.label }}</span>
+              </div>
+              <span class="font-display font-bold text-lg platform-score" data-score="{{ score }}"
+                    style="color:{{ cfg.grad.split(',')[0] }}">0</span>
+            </div>
+
+            <div class="progress-bar mb-2">
+              <div class="progress-fill platform-bar" data-score="{{ score }}"
+                   style="background:linear-gradient(90deg,{{ cfg.grad }});width:0%"></div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-white/40">Popularity Score</span>
+              <span class="text-xs px-2 py-0.5 rounded-full label-{{ bucket }}">{{ bucket }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Platform Tips -->
+      <div class="glass p-6">
+        <h2 class="font-display font-bold text-base text-white mb-4 flex items-center gap-2">
+          <span>💡</span> Optimisation Tips
+        </h2>
+        <div class="space-y-3">
+          {% set tip_icons = {'instagram':'📸','reddit':'🤖','facebook':'👥','x':'𝕏'} %}
+          {% for platform in ['instagram','reddit','facebook','x'] %}
+          {% set score = scores.get(platform, 0) %}
+          {% if score < 65 %}
+          <div class="glass-dark rounded-xl p-3 flex gap-3">
+            <span class="text-lg flex-shrink-0">{{ tip_icons[platform] }}</span>
+            <div>
+              <p class="text-white/80 text-xs font-semibold capitalize mb-0.5">{{ platform }}</p>
+              {% set bucket = 'High' if score >= 65 else ('Medium' if score >= 45 else 'Low') %}
+              <p class="text-white/50 text-xs leading-relaxed">
+                {% if platform == 'instagram' and bucket == 'Medium' %}Boost with vivid colours, a face, and post at 9–11 AM or 6–9 PM.
+                {% elif platform == 'instagram' and bucket == 'Low' %}Try a warmer colour palette and a relatable, emoji-rich caption.
+                {% elif platform == 'reddit' and bucket == 'Medium' %}Add a longer, clever caption and reduce excessive emojis.
+                {% elif platform == 'reddit' and bucket == 'Low' %}Rewrite the caption to be more ironic or self-referential.
+                {% elif platform == 'facebook' and bucket == 'Medium' %}End with a question to boost comments and organic reach.
+                {% elif platform == 'facebook' and bucket == 'Low' %}Facebook prefers warm, positive content with recognisable faces.
+                {% elif platform == 'x' and bucket == 'Medium' %}Trim the caption &amp; add 2–3 trending hashtags.
+                {% elif platform == 'x' and bucket == 'Low' %}Keep it under 100 characters — punch harder, say less.
+                {% else %}Good performance! Keep up the great work.{% endif %}
+              </p>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Caption Suggestions -->
+      {% if suggestions %}
+      <div class="glass p-6">
+        <h2 class="font-display font-bold text-base text-white mb-4 flex items-center gap-2">
+          <span>✍️</span> AI Caption Suggestions
+          <span class="text-xs text-white/30 font-body font-normal ml-auto">Click to copy</span>
+        </h2>
+        <div class="space-y-3">
+          {% for sug in suggestions %}
+          <div class="glass-dark rounded-xl p-4 cursor-pointer hover:border-cyan-400/30 border border-transparent transition-all group"
+               onclick="copyCaption('{{ sug.caption | replace("'", "\\'") | replace('"', '&quot;') }}', this)">
+            <div class="flex items-start gap-3">
+              <span class="text-lg flex-shrink-0">
+                {% if sug.platform == 'instagram' %}📸
+                {% elif sug.platform == 'reddit' %}🤖
+                {% elif sug.platform == 'facebook' %}👥
+                {% else %}𝕏{% endif %}
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="text-white/50 text-xs font-semibold capitalize mb-1">{{ sug.platform }}</p>
+                <p class="text-white/85 text-sm leading-relaxed">{{ sug.caption }}</p>
+                {% if sug.reason %}
+                <p class="text-white/30 text-xs mt-1.5">{{ sug.reason }}</p>
+                {% endif %}
+              </div>
+              <span class="text-white/20 group-hover:text-cyan-400 transition-colors text-sm flex-shrink-0">📋</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div id="copyFeedback" class="hidden text-center text-xs text-green-400 mt-3">✓ Caption copied to clipboard!</div>
+      </div>
+      {% endif %}
+
+    </div><!-- /right -->
+  </div><!-- /grid -->
+
+  <!-- Action bar -->
+  <div class="mt-8 flex flex-wrap gap-3 justify-center">
+    <a href="{{ url_for('main.index') }}" class="btn-primary px-6 py-3 text-sm rounded-xl">
+      📤 Analyse Another Meme
+    </a>
+    <a href="{{ url_for('history.history') }}" class="glass px-6 py-3 text-sm text-white/70 hover:text-white rounded-xl transition-colors">
+      📊 View History
+    </a>
+  </div>
+</div>
+
+<script>
+const overall = {{ overall }};
+
+// Animate overall ring
+window.addEventListener('load', () => {
+  // Score ring: dashoffset = 283 * (1 - score/100)
+  const ring = document.getElementById('overallRing');
+  const numEl = document.getElementById('overallNum');
+  const circum = 283;
+
+  setTimeout(() => {
+    ring.style.strokeDashoffset = circum * (1 - overall / 100);
+    // Count up number
+    let current = 0;
+    const step = overall / 60;
+    const interval = setInterval(() => {
+      current = Math.min(current + step, overall);
+      numEl.textContent = Math.round(current);
+      if (current >= overall) clearInterval(interval);
+    }, 16);
+  }, 300);
+
+  // Platform bars
+  document.querySelectorAll('.platform-bar').forEach(bar => {
+    const score = parseFloat(bar.dataset.score);
+    setTimeout(() => { bar.style.width = score + '%'; }, 400);
+  });
+
+  // Platform score counters
+  document.querySelectorAll('.platform-score').forEach(el => {
+    const target = parseFloat(el.dataset.score);
+    let current = 0;
+    const step = target / 60;
+    setTimeout(() => {
+      const iv = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = Math.round(current);
+        if (current >= target) clearInterval(iv);
+      }, 16);
+    }, 500);
+  });
+});
+
+function copyCaption(text, el) {
+  navigator.clipboard.writeText(text).then(() => {
+    const fb = document.getElementById('copyFeedback');
+    fb.classList.remove('hidden');
+    el.style.borderColor = 'rgba(0,212,255,0.4)';
+    setTimeout(() => { fb.classList.add('hidden'); el.style.borderColor = ''; }, 2000);
+  }).catch(() => {
+    prompt('Copy this caption:', text);
+  });
+}
+</script>
+{% endblock %}

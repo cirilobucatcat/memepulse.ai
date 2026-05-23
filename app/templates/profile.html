@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Profile Settings — MemePulse.AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 animate-fade-in">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="font-display font-extrabold text-3xl text-white">Profile Settings <span class="gradient-text">⚙️</span></h1>
+    <p class="text-white/40 text-sm mt-1">Manage your account details and security.</p>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-6">
+
+    <!-- LEFT: Avatar card -->
+    <div class="lg:col-span-1">
+      <div class="glass p-6 text-center mb-5">
+        <!-- Avatar -->
+        <div class="relative inline-block mb-4">
+          <div class="w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold font-display mx-auto shadow-xl"
+               style="background:linear-gradient(135deg,#00d4ff,#9b5de5,#f72585);">
+            {{ (current_user.display_name or current_user.username)[0].upper() }}
+          </div>
+          <div class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-xs"
+               style="background:linear-gradient(135deg,#00d4ff,#9b5de5);">✓</div>
+        </div>
+
+        <h2 class="font-display font-bold text-lg text-white">{{ current_user.display_name or current_user.username }}</h2>
+        <p class="text-white/40 text-sm">@{{ current_user.username }}</p>
+        <p class="text-white/30 text-xs mt-1">{{ current_user.email }}</p>
+
+        {% if current_user.bio %}
+        <p class="text-white/50 text-sm mt-3 leading-relaxed">{{ current_user.bio }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Quick stats -->
+      <div class="glass p-5">
+        <h3 class="font-display font-semibold text-sm text-white/70 mb-4 uppercase tracking-wide">Your Stats</h3>
+        {% set total = current_user.memes.count() %}
+        {% set viral = current_user.memes.filter_by(virality_label='Viral').count() %}
+        {% set high  = current_user.memes.filter_by(virality_label='High').count() %}
+        <div class="space-y-3">
+          {% for label, value, color in [
+            ('Total Memes',  total,  '#00d4ff'),
+            ('Viral Memes',  viral,  '#f72585'),
+            ('High Rated',   high,   '#9b5de5'),
+          ] %}
+          <div class="flex items-center justify-between">
+            <span class="text-white/50 text-sm">{{ label }}</span>
+            <span class="font-display font-bold text-sm" style="color:{{ color }}">{{ value }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4 pt-4 border-t border-white/8">
+          <p class="text-white/30 text-xs">Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Forms -->
+    <div class="lg:col-span-2 flex flex-col gap-5">
+
+      <!-- ── Profile Info Form ── -->
+      <div class="glass p-6">
+        <h2 class="font-display font-bold text-lg text-white mb-5 flex items-center gap-2">
+          <span>👤</span> Profile Details
+        </h2>
+
+        <form method="POST" action="{{ url_for('profile.update_profile') }}" novalidate>
+          {{ profile_form.hidden_tag() }}
+
+          <div class="grid sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Username</label>
+              {{ profile_form.username(class="glass-input w-full px-4 py-3 text-sm") }}
+              <p class="text-white/25 text-xs mt-1">Letters, numbers, underscores only</p>
+            </div>
+            <div>
+              <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Display Name</label>
+              {{ profile_form.display_name(class="glass-input w-full px-4 py-3 text-sm", placeholder="How others see you") }}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Email</label>
+            {{ profile_form.email(class="glass-input w-full px-4 py-3 text-sm") }}
+          </div>
+
+          <div class="mb-6">
+            <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Bio <span class="text-white/30">(optional)</span></label>
+            {{ profile_form.bio(class="glass-input w-full px-4 py-3 text-sm resize-none", rows=3,
+                                placeholder="Tell the meme world about yourself...",
+                                oninput="countBio(this)") }}
+            <p class="text-white/30 text-xs mt-1"><span id="bioCount">{{ (current_user.bio or '')|length }}</span>/500</p>
+          </div>
+
+          <button type="submit" class="btn-primary px-6 py-3 text-sm font-semibold rounded-xl">
+            💾 Save Profile
+          </button>
+        </form>
+      </div>
+
+      <!-- ── Change Password Form ── -->
+      <div class="glass p-6">
+        <h2 class="font-display font-bold text-lg text-white mb-2 flex items-center gap-2">
+          <span>🔒</span> Change Password
+        </h2>
+        <p class="text-white/40 text-sm mb-5">Use a strong password with letters, numbers, and symbols.</p>
+
+        <form method="POST" action="{{ url_for('profile.change_password') }}" novalidate>
+          {{ password_form.hidden_tag() }}
+
+          <div class="mb-4">
+            <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Current Password</label>
+            <div class="relative">
+              {{ password_form.current_password(class="glass-input w-full px-4 py-3 text-sm pr-11", placeholder="••••••••", id="curPass") }}
+              <button type="button" onclick="togglePass('curPass', this)"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">👁</button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">New Password</label>
+              <div class="relative">
+                {{ password_form.new_password(class="glass-input w-full px-4 py-3 text-sm pr-11", placeholder="Min 8 characters", id="newPass") }}
+                <button type="button" onclick="togglePass('newPass', this)"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">👁</button>
+              </div>
+              <div class="progress-bar mt-2">
+                <div id="pwStrBar" class="progress-fill w-0" style="transition:width .3s,background .3s;"></div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Confirm New</label>
+              <div class="relative">
+                {{ password_form.confirm_password(class="glass-input w-full px-4 py-3 text-sm pr-11", placeholder="••••••••", id="confPass") }}
+                <button type="button" onclick="togglePass('confPass', this)"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">👁</button>
+              </div>
+              <p id="matchMsg" class="text-xs mt-1.5 text-white/30"></p>
+            </div>
+          </div>
+
+          <!-- Requirements checklist -->
+          <div class="glass-dark rounded-xl p-4 mb-5">
+            <p class="text-white/40 text-xs mb-2 font-medium uppercase tracking-wide">Password requirements</p>
+            <div class="grid grid-cols-2 gap-1">
+              {% for req_id, req_text in [
+                ('req-len','At least 8 characters'),
+                ('req-upper','One uppercase letter'),
+                ('req-num','One number'),
+                ('req-sym','One special character'),
+              ] %}
+              <div class="flex items-center gap-1.5" id="{{ req_id }}">
+                <span class="text-xs req-icon">○</span>
+                <span class="text-white/40 text-xs">{{ req_text }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button type="submit" id="pwSubmitBtn"
+                  class="btn-primary px-6 py-3 text-sm font-semibold rounded-xl">
+            🔑 Update Password
+          </button>
+        </form>
+      </div>
+
+      <!-- ── Danger Zone ── -->
+      <div class="glass p-6 border border-red-500/10">
+        <h2 class="font-display font-bold text-base text-red-400 mb-2 flex items-center gap-2">
+          <span>⚠️</span> Danger Zone
+        </h2>
+        <p class="text-white/40 text-sm mb-4">Permanently delete your account and all meme data.</p>
+        <button onclick="showDeleteModal()"
+                class="px-5 py-2.5 text-sm font-semibold rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors">
+          Delete Account
+        </button>
+      </div>
+
+    </div><!-- /right -->
+  </div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="deleteModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="glass max-w-sm w-full p-6 shadow-2xl animate-slide-up">
+    <h3 class="font-display font-bold text-xl text-white mb-2">Delete Account?</h3>
+    <p class="text-white/50 text-sm mb-6">This action is irreversible. All your memes and data will be permanently deleted.</p>
+    <div class="flex gap-3">
+      <button onclick="hideDeleteModal()" class="flex-1 glass px-4 py-2.5 text-sm text-white/70 rounded-xl hover:text-white transition-colors">
+        Cancel
+      </button>
+      <button class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-xl text-white" style="background:linear-gradient(135deg,#ef4444,#dc2626);"
+              onclick="alert('Contact support to delete your account.')">
+        Yes, Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePass(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+
+function countBio(el) {
+  document.getElementById('bioCount').textContent = el.value.length;
+}
+
+// Password strength & requirements
+const newPass = document.getElementById('newPass');
+const confPass = document.getElementById('confPass');
+const bar = document.getElementById('pwStrBar');
+const matchMsg = document.getElementById('matchMsg');
+
+function checkReq(id, met) {
+  const el = document.getElementById(id);
+  const icon = el.querySelector('.req-icon');
+  icon.textContent = met ? '●' : '○';
+  icon.style.color = met ? '#00f5a0' : '';
+  el.querySelector('span:last-child').style.color = met ? 'rgba(255,255,255,0.7)' : '';
+}
+
+newPass.addEventListener('input', () => {
+  const v = newPass.value;
+  checkReq('req-len',   v.length >= 8);
+  checkReq('req-upper', /[A-Z]/.test(v));
+  checkReq('req-num',   /[0-9]/.test(v));
+  checkReq('req-sym',   /[^a-zA-Z0-9]/.test(v));
+
+  let score = [v.length >= 8, /[A-Z]/.test(v), /[0-9]/.test(v), /[^a-zA-Z0-9]/.test(v)].filter(Boolean).length;
+  const w = ['0%','25%','50%','75%','100%'][score];
+  const c = ['','#ff6b6b','#ffbe00','#00d4ff','#00f5a0'][score];
+  bar.style.width = w; bar.style.background = c;
+});
+
+confPass.addEventListener('input', () => {
+  if (!confPass.value) { matchMsg.textContent = ''; return; }
+  const ok = confPass.value === newPass.value;
+  matchMsg.textContent = ok ? '✓ Passwords match' : '✗ Passwords do not match';
+  matchMsg.style.color = ok ? '#00f5a0' : '#ff6b6b';
+});
+
+function showDeleteModal() { document.getElementById('deleteModal').classList.remove('hidden'); }
+function hideDeleteModal() { document.getElementById('deleteModal').classList.add('hidden'); }
+
+// Init bio counter
+(function() {
+  const bioEl = document.querySelector('textarea[name="bio"]');
+  if (bioEl) document.getElementById('bioCount').textContent = bioEl.value.length;
+})();
+</script>
+{% endblock %}

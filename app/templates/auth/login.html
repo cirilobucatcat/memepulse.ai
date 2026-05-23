@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Sign In — MemePulse.AI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-16">
+  <div class="w-full max-w-md animate-slide-up">
+
+    <!-- Logo -->
+    <div class="text-center mb-10">
+      <div class="text-6xl mb-4 animate-float">🎭</div>
+      <h1 class="font-display font-extrabold text-4xl gradient-text">MemePulse.AI</h1>
+      <p class="text-white/40 mt-2 text-sm font-body">Predict your meme's viral potential</p>
+    </div>
+
+    <!-- Card -->
+    <div class="glass p-8 shadow-2xl">
+      <h2 class="font-display font-bold text-xl text-white mb-6">Welcome back</h2>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <!-- Email -->
+        <div class="mb-4">
+          <label class="block text-white/60 text-sm mb-1.5 font-medium">Email</label>
+          {{ form.email(class="glass-input w-full px-4 py-3 text-sm", placeholder="you@example.com") }}
+        </div>
+
+        <!-- Password -->
+        <div class="mb-2">
+          <label class="block text-white/60 text-sm mb-1.5 font-medium">Password</label>
+          <div class="relative">
+            {{ form.password(class="glass-input w-full px-4 py-3 text-sm pr-11", placeholder="••••••••", id="loginPass") }}
+            <button type="button" onclick="togglePass('loginPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors text-lg">👁</button>
+          </div>
+        </div>
+
+        <!-- Remember -->
+        <div class="flex items-center gap-2 mb-6 mt-4">
+          {{ form.remember(class="w-4 h-4 rounded accent-cyan-400") }}
+          <label class="text-white/50 text-sm cursor-pointer">Remember me</label>
+        </div>
+
+        <button type="submit" class="btn-primary w-full py-3 text-sm font-semibold rounded-xl">
+          Sign In →
+        </button>
+      </form>
+
+      <p class="text-center text-white/40 text-sm mt-6">
+        No account yet?
+        <a href="{{ url_for('auth.register') }}" class="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">Create one →</a>
+      </p>
+    </div>
+
+    <!-- Decorative pills -->
+    <div class="flex justify-center gap-3 mt-8 flex-wrap text-xs text-white/25">
+      <span class="glass px-3 py-1 rounded-full">🔥 Viral Predictor</span>
+      <span class="glass px-3 py-1 rounded-full">📊 4 Platforms</span>
+      <span class="glass px-3 py-1 rounded-full">🤖 AI Captions</span>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePass(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+</script>
+{% endblock %}

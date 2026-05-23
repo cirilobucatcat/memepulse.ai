@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Upload Meme — MemePulse.AI{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 animate-fade-in">
+
+  <!-- Page header -->
+  <div class="mb-8">
+    <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-white">
+      Predict Viral Potential <span class="gradient-text">🔮</span>
+    </h1>
+    <p class="text-white/50 mt-1.5 text-sm sm:text-base">Upload your meme and get instant popularity predictions across 4 platforms.</p>
+  </div>
+
+  <div class="grid lg:grid-cols-5 gap-6">
+
+    <!-- ═══════════════════════════════════════════════
+         LEFT — Upload Form (2 cols)
+    ════════════════════════════════════════════════ -->
+    <div class="lg:col-span-2">
+      <div class="glass p-6 shadow-xl h-full">
+        <h2 class="font-display font-bold text-lg text-white mb-5 flex items-center gap-2">
+          <span class="text-2xl">📤</span> Upload Your Meme
+        </h2>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm"
+              action="{{ url_for('main.index') }}" novalidate>
+          {{ form.hidden_tag() }}
+
+          <!-- ── Image Dropzone ── -->
+          <div id="dropzone"
+               class="relative border-2 border-dashed border-white/15 rounded-xl p-6 text-center cursor-pointer hover:border-cyan-400/40 transition-all duration-300 mb-5 group"
+               onclick="document.getElementById('imageInput').click()">
+            <input type="file" id="imageInput" name="image" accept="image/*"
+                   class="hidden" required onchange="previewImage(this)">
+
+            <div id="dropContent">
+              <div class="text-4xl mb-3 group-hover:scale-110 transition-transform">🖼️</div>
+              <p class="text-white/70 text-sm font-medium">Drop your meme here</p>
+              <p class="text-white/30 text-xs mt-1">or click to browse</p>
+              <p class="text-white/20 text-xs mt-3">JPG · PNG · GIF · WEBP &nbsp;·&nbsp; Max 16 MB</p>
+            </div>
+
+            <!-- Preview -->
+            <div id="previewContainer" class="hidden">
+              <img id="previewImg" src="" alt="Preview" class="max-h-48 mx-auto rounded-lg object-contain shadow-lg" />
+              <p class="text-white/50 text-xs mt-3" id="previewName"></p>
+              <button type="button" onclick="clearImage(event)"
+                      class="mt-2 text-xs text-red-400 hover:text-red-300 transition-colors">✕ Remove</button>
+            </div>
+          </div>
+
+          <!-- ── Title ── -->
+          <div class="mb-4">
+            <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Title <span class="text-white/30">(optional)</span></label>
+            {{ form.title(class="glass-input w-full px-3 py-2.5 text-sm", placeholder="My epic meme...") }}
+          </div>
+
+          <!-- ── Caption ── -->
+          <div class="mb-4">
+            <label class="block text-white/60 text-xs font-medium mb-1.5 uppercase tracking-wide">Caption</label>
+            {{ form.caption(class="glass-input w-full px-3 py-2.5 text-sm resize-none", rows=3,
+                            placeholder="Write your caption here... emojis welcome 😂🔥",
+                            oninput="countChars(this)") }}
+            <div class="flex justify-between mt-1">
+              <p class="text-white/30 text-xs">AI will suggest better captions</p>
+              <p class="text-white/30 text-xs"><span id="charCount">0</span>/2000</p>
+            </div>
+          </div>
+
+          <!-- ── Metadata row ── -->
+          <details class="mb-5">
+            <summary class="text-white/50 text-xs font-medium cursor-pointer select-none hover:text-white/70 transition-colors mb-3 uppercase tracking-wide flex items-center gap-1">
+              <span>⚙️</span> Metadata <span class="text-white/30">(optional)</span>
+            </summary>
+            <div class="space-y-3 pt-1">
+              <div>
+                <label class="block text-white/50 text-xs mb-1">Category</label>
+                {{ form.category(class="glass-input w-full px-3 py-2 text-sm") }}
+              </div>
+              <div>
+                <label class="block text-white/50 text-xs mb-1">Tags <span class="text-white/30">(comma-separated)</span></label>
+                {{ form.tags(class="glass-input w-full px-3 py-2 text-sm", placeholder="trending, funny, relatable") }}
+              </div>
+              <div>
+                <label class="block text-white/50 text-xs mb-1">Target Audience</label>
+                {{ form.target_audience(class="glass-input w-full px-3 py-2 text-sm") }}
+              </div>
+            </div>
+          </details>
+
+          <!-- ── Submit ── -->
+          <button type="submit" id="submitBtn"
+                  class="btn-primary w-full py-3.5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2">
+            <span id="btnIcon">🔮</span>
+            <span id="btnText">Predict Popularity</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         RIGHT — Results Panel (3 cols)
+    ════════════════════════════════════════════════ -->
+    <div class="lg:col-span-3 flex flex-col gap-6">
+
+      {% if meme %}
+        <!-- Result is passed inline (not used — we redirect to result page) -->
+      {% else %}
+        <!-- Empty state -->
+        <div class="glass p-8 flex flex-col items-center justify-center text-center h-full min-h-[400px]">
+          <div class="text-6xl mb-4 animate-float">📊</div>
+          <h3 class="font-display font-bold text-xl text-white mb-2">Results will appear here</h3>
+          <p class="text-white/40 text-sm max-w-xs">Upload a meme and fill in your caption to get platform-specific popularity predictions.</p>
+
+          <div class="mt-8 grid grid-cols-2 gap-3 w-full max-w-sm">
+            {% for platform, icon, color in [('Instagram','📸','#e1306c'),('Reddit','🤖','#ff4500'),('Facebook','👥','#1877f2'),('X','𝕏','#ffffff')] %}
+            <div class="glass-dark p-3 rounded-xl flex items-center gap-3">
+              <span class="text-xl">{{ icon }}</span>
+              <div class="text-left">
+                <p class="text-white/80 text-xs font-medium">{{ platform }}</p>
+                <div class="progress-bar w-20 mt-1">
+                  <div class="progress-fill w-0" style="background:{{ color }};width:0%"></div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <p class="text-white/20 text-xs mt-6">Predictions powered by ML + image analysis</p>
+        </div>
+      {% endif %}
+
+      <!-- How it works -->
+      <div class="glass p-5">
+        <h3 class="font-display font-semibold text-sm text-white/80 mb-3 uppercase tracking-wide">How It Works</h3>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          {% for step, icon, desc in [('Upload','📤','Your meme image'),('Analyse','🧠','ML + image AI'),('Predict','🎯','Platform scores')] %}
+          <div>
+            <div class="text-2xl mb-1">{{ icon }}</div>
+            <p class="text-white text-xs font-semibold">{{ step }}</p>
+            <p class="text-white/40 text-xs mt-0.5">{{ desc }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Quick stats (user's history) -->
+      {% if current_user.memes.count() > 0 %}
+      <div class="glass p-5">
+        <h3 class="font-display font-semibold text-sm text-white/80 mb-3 uppercase tracking-wide">Your Stats</h3>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p class="text-2xl font-display font-bold gradient-text">{{ current_user.memes.count() }}</p>
+            <p class="text-white/40 text-xs">Memes Tested</p>
+          </div>
+          <div>
+            {% set viral_count = current_user.memes.filter_by(virality_label='Viral').count() %}
+            <p class="text-2xl font-display font-bold" style="color:#f72585">{{ viral_count }}</p>
+            <p class="text-white/40 text-xs">Went Viral</p>
+          </div>
+          <div>
+            <a href="{{ url_for('history.history') }}" class="text-cyan-400 hover:text-cyan-300 text-xs font-medium transition-colors">View all →</a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div><!-- /right -->
+  </div><!-- /grid -->
+</div>
+
+<script>
+// Image preview
+function previewImage(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewName').textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+    document.getElementById('dropContent').classList.add('hidden');
+    document.getElementById('previewContainer').classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage(e) {
+  e.stopPropagation();
+  document.getElementById('imageInput').value = '';
+  document.getElementById('dropContent').classList.remove('hidden');
+  document.getElementById('previewContainer').classList.add('hidden');
+}
+
+// Char counter
+function countChars(el) {
+  document.getElementById('charCount').textContent = el.value.length;
+}
+
+// Submit loading state
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+  const img = document.getElementById('imageInput');
+  if (!img.files || !img.files[0]) {
+    e.preventDefault();
+    alert('Please select an image to upload.');
+    return;
+  }
+  document.getElementById('btnText').textContent = 'Analysing…';
+  document.getElementById('btnIcon').textContent = '⏳';
+  document.getElementById('submitBtn').disabled = true;
+});
+
+// Drag & drop
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('border-cyan-400/60','bg-cyan-400/5'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('border-cyan-400/60','bg-cyan-400/5'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('border-cyan-400/60','bg-cyan-400/5');
+  const dt = e.dataTransfer;
+  if (dt.files.length) {
+    const input = document.getElementById('imageInput');
+    input.files = dt.files;
+    previewImage(input);
+  }
+});
+</script>
+{% endblock %}

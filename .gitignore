@@ -1,0 +1,6 @@
+/app/static/uploads
+/venv
+.env
+/ml_models/meme_predictor.joblib
+/migrations
+__pycache__
