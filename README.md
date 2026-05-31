@@ -81,7 +81,7 @@ cp .env.example .env
 
 ```bash
 # Create the database in PostgreSQL
-psql -U postgres -c "CREATE DATABASE meme_predictor;"
+psql -U postgres -c "CREATE DATABASE memepulseai_db;"
 
 # Run migrations
 flask db init
