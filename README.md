@@ -15,7 +15,7 @@ A full-stack web application that predicts a meme's viral potential across Insta
 ## 🗂 Project Structure
 
 ```
-meme-predictor/
+memepulse.ai/
 ├── app/
 │   ├── __init__.py          # App factory
 │   ├── forms.py             # WTForms
@@ -61,7 +61,7 @@ meme-predictor/
 
 ```bash
 git clone <your-repo>
-cd meme-predictor
+cd memepulse.ai
 python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
